@@ -181,9 +181,9 @@
       transform: translate(-50%, 16px);
       z-index: 12;
       width: min(92vw, 520px);
-      max-height: 30vh;
+      max-height: 29vh;
       overflow-y: auto;
-      padding: 14px 16px;
+      padding: 13px 15px;
       border-radius: 20px;
       background: rgba(8, 8, 12, 0.78);
       border: 1px solid rgba(255, 145, 180, 0.28);
@@ -205,7 +205,7 @@
     }
 
     #dedication-card.expanded {
-      max-height: 46vh;
+      max-height: 44vh;
       text-align: left;
     }
 
@@ -243,9 +243,9 @@
 
     .dedication-body p {
       font-size: clamp(12px, 3vw, 14px);
-      line-height: 1.45;
+      line-height: 1.42;
       color: rgba(250, 246, 248, 0.92);
-      margin-bottom: 6px;
+      margin-bottom: 5px;
     }
 
     .dedication-body p:last-child {
@@ -265,7 +265,7 @@
 
     .letter-panel p {
       font-size: clamp(12px, 3vw, 13.8px);
-      line-height: 1.55;
+      line-height: 1.52;
       color: rgba(252, 244, 247, 0.94);
       margin-bottom: 8px;
     }
@@ -427,7 +427,7 @@
     ];
 
     const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.innerWidth < 768;
-    const DENSITY = isMobile ? 0.65 : 1.0;
+    const DENSITY = isMobile ? 0.9 : 1.25;
 
     function mulberry32(seed) {
       let a = seed >>> 0;
@@ -444,6 +444,7 @@
       return 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 5);
     }
 
+    // Crisp dot gradient prevents overlapping particles from turning into a white blob
     function createParticleTexture() {
       const size = 64;
       const canvas = document.createElement('canvas');
@@ -452,7 +453,8 @@
       const ctx = canvas.getContext('2d');
       const grad = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
       grad.addColorStop(0, 'rgba(255, 255, 255, 1)');
-      grad.addColorStop(0.45, 'rgba(255, 255, 255, 0.72)');
+      grad.addColorStop(0.28, 'rgba(255, 255, 255, 0.75)');
+      grad.addColorStop(0.65, 'rgba(255, 255, 255, 0.18)');
       grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, size, size);
@@ -475,13 +477,7 @@
     renderer.setSize(window.innerWidth, window.innerHeight);
     container.appendChild(renderer.domElement);
 
-    const ambientLight = new THREE.AmbientLight(0xffffff, 1.15);
-    scene.add(ambientLight);
-    const keyLight = new THREE.DirectionalLight(0xfff4ea, 1.1);
-    keyLight.position.set(3, 5, 4);
-    scene.add(keyLight);
-
-    function createBotanicalCloud(pointsData, pointSize = 0.032, opacity = 0.84) {
+    function createBotanicalCloud(pointsData, pointSize = 0.045, opacity = 0.52) {
       const count = pointsData.length;
       const positions = new Float32Array(count * 3);
       const colors = new Float32Array(count * 3);
@@ -548,8 +544,8 @@
         const oz = originPos[i * 3 + 2];
 
         const heightFactor = Math.max(0, (by + 1.4) / 3.2);
-        const swayX = Math.sin(time * 1.4 + by * 2.1 + bx * 1.5) * 0.022 * e * heightFactor;
-        const swayZ = Math.cos(time * 1.15 + by * 1.8 + bz * 1.7) * 0.018 * e * heightFactor;
+        const swayX = Math.sin(time * 1.4 + by * 2.1 + bx * 1.5) * 0.02 * e * heightFactor;
+        const swayZ = Math.cos(time * 1.15 + by * 1.8 + bz * 1.7) * 0.016 * e * heightFactor;
 
         arr[i * 3] = ox + (bx - ox) * e + swayX;
         arr[i * 3 + 1] = oy + (by - oy) * e;
@@ -558,8 +554,8 @@
       attr.needsUpdate = true;
     }
 
-    function pushStem(out, rand, topX, topY, topZ, botX = 0, botY = -1.75, botZ = 0, segments = 140, radius = 0.032) {
-      const pts = Math.max(30, Math.floor(segments * DENSITY));
+    function pushStem(out, rand, topX, topY, topZ, botX = 0, botY = -1.75, botZ = 0, segments = 200, radius = 0.04) {
+      const pts = Math.max(80, Math.floor(segments * DENSITY));
       for (let i = 0; i < pts; i++) {
         const t = i / pts;
         const curveX = THREE.MathUtils.lerp(botX, topX, t) + Math.sin(t * Math.PI) * (topX - botX) * 0.14;
@@ -567,20 +563,20 @@
         const curveZ = THREE.MathUtils.lerp(botZ, topZ, t) + Math.cos(t * Math.PI) * 0.08;
 
         const angle = rand() * Math.PI * 2;
-        const r = rand() * radius * (1.15 - t * 0.25);
-        const greenShift = (rand() - 0.5) * 0.12;
+        const r = Math.sqrt(rand()) * radius * (1.15 - t * 0.25);
+        const greenShift = (rand() - 0.5) * 0.14;
 
         out.push({
           x: curveX + Math.cos(angle) * r,
-          y: curveY + (rand() - 0.5) * 0.01,
+          y: curveY + (rand() - 0.5) * 0.012,
           z: curveZ + Math.sin(angle) * r,
           ox: botX,
           oy: botY,
           oz: botZ,
-          r: Math.max(0.05, 0.18 + greenShift * 0.4),
-          g: Math.min(1, Math.max(0.28, 0.58 + greenShift)),
-          b: Math.max(0.06, 0.17 + greenShift * 0.35),
-          delay: t * 0.28
+          r: Math.max(0.05, 0.16 + greenShift * 0.35),
+          g: Math.min(0.85, Math.max(0.26, 0.52 + greenShift)),
+          b: Math.max(0.05, 0.14 + greenShift * 0.3),
+          delay: t * 0.26
         });
       }
 
@@ -590,14 +586,14 @@
         const ly0 = THREE.MathUtils.lerp(botY, topY, lt);
         const lz0 = THREE.MathUtils.lerp(botZ, topZ, lt);
         const dir = l === 0 ? -1 : 1;
-        const leafPts = Math.floor(55 * DENSITY);
+        const leafPts = Math.floor(95 * DENSITY);
 
         for (let j = 0; j < leafPts; j++) {
           const u = j / leafPts;
-          const widthEnv = Math.sin(u * Math.PI) * 0.13;
-          const px = lx0 + dir * u * 0.58 + (rand() - 0.5) * widthEnv;
-          const py = ly0 + u * 0.24 - u * u * 0.18 + (rand() - 0.5) * 0.025;
-          const pz = lz0 + (rand() - 0.5) * widthEnv * 0.55;
+          const widthEnv = Math.sin(u * Math.PI) * 0.15;
+          const px = lx0 + dir * u * 0.62 + (rand() - 0.5) * widthEnv;
+          const py = ly0 + u * 0.26 - u * u * 0.18 + (rand() - 0.5) * 0.025;
+          const pz = lz0 + (rand() - 0.5) * widthEnv * 0.6;
           out.push({
             x: px,
             y: py,
@@ -605,28 +601,28 @@
             ox: lx0,
             oy: ly0,
             oz: lz0,
-            r: 0.16,
-            g: 0.52 + (rand() - 0.5) * 0.14,
-            b: 0.16,
-            delay: 0.2 + u * 0.22
+            r: 0.14,
+            g: 0.48 + (rand() - 0.5) * 0.14,
+            b: 0.14,
+            delay: 0.18 + u * 0.22
           });
         }
       }
     }
 
-    function pushFloret(out, rand, cx, cy, cz, scale, paletteFn, baseDelay = 0.25, petalCount = 4) {
-      const ptsPerPetal = Math.max(12, Math.floor(22 * DENSITY));
+    function pushFloret(out, rand, cx, cy, cz, scale, paletteFn, baseDelay = 0.22, petalCount = 4) {
+      const ptsPerPetal = Math.max(20, Math.floor(32 * DENSITY));
       for (let p = 0; p < petalCount; p++) {
         const ang = (p / petalCount) * Math.PI * 2 + (rand() - 0.5) * 0.25;
         for (let k = 0; k < ptsPerPetal; k++) {
           const rNorm = k / ptsPerPetal;
           const spread = Math.sin(rNorm * Math.PI * 0.85) * scale;
           const cup = rNorm * rNorm * scale * 0.45;
-          const side = (rand() - 0.5) * scale * 0.48 * Math.sin(rNorm * Math.PI);
+          const side = (rand() - 0.5) * scale * 0.54 * Math.sin(rNorm * Math.PI);
 
           const dx = Math.cos(ang) * spread - Math.sin(ang) * side;
           const dz = Math.sin(ang) * spread + Math.cos(ang) * side;
-          const dy = cup + (rand() - 0.5) * scale * 0.18;
+          const dy = cup + (rand() - 0.5) * scale * 0.2;
 
           const col = paletteFn(rNorm, rand);
           out.push({
@@ -639,7 +635,7 @@
             r: col[0],
             g: col[1],
             b: col[2],
-            delay: baseDelay + rNorm * 0.28
+            delay: baseDelay + rNorm * 0.25
           });
         }
       }
@@ -664,8 +660,8 @@
           offsetX + s.bx * scale,
           offsetY - 1.75 * scale,
           offsetZ,
-          120,
-          0.028 * scale
+          180,
+          0.036 * scale
         );
       });
 
@@ -676,11 +672,11 @@
       ];
 
       clusters.forEach((cl, cIdx) => {
-        const floretCount = Math.floor(56 * DENSITY);
+        const floretCount = Math.floor(82 * DENSITY);
         for (let i = 0; i < floretCount; i++) {
           const u = rand() * Math.PI * 2;
-          const v = Math.acos(2 * rand() - 1) * 0.68;
-          const r = cl.rad * (0.45 + 0.55 * rand());
+          const v = Math.acos(2 * rand() - 1) * 0.72;
+          const r = cl.rad * (0.35 + 0.65 * Math.cbrt(rand()));
           const fx = offsetX + (cl.cx + Math.sin(v) * Math.cos(u) * r) * scale;
           const fy = offsetY + (cl.cy + Math.cos(v) * r * 0.92) * scale;
           const fz = offsetZ + (cl.cz + Math.sin(v) * Math.sin(u) * r) * scale;
@@ -691,23 +687,23 @@
             fx,
             fy,
             fz,
-            0.095 * scale,
+            0.11 * scale,
             (t, rng) => {
               const jitter = (rng() - 0.5) * 0.12;
               if (cl.mode === 'blue' || (cl.mode === 'mixed' && rng() < 0.55)) {
                 return [
-                  Math.min(0.92, Math.max(0.15, 0.22 + t * 0.42 + jitter)),
-                  Math.min(0.95, Math.max(0.35, 0.64 + t * 0.22 + jitter)),
-                  Math.min(1.0, Math.max(0.55, 0.94 + jitter * 0.5))
+                  Math.min(0.8, Math.max(0.1, 0.16 + t * 0.34 + jitter)),
+                  Math.min(0.88, Math.max(0.28, 0.54 + t * 0.2 + jitter)),
+                  Math.min(0.96, Math.max(0.45, 0.88 + jitter * 0.4))
                 ];
               }
               return [
-                Math.min(1.0, Math.max(0.55, 0.94 + jitter * 0.4)),
-                Math.min(0.9, Math.max(0.25, 0.46 + t * 0.32 + jitter)),
-                Math.min(0.95, Math.max(0.4, 0.74 + t * 0.16 + jitter))
+                Math.min(0.96, Math.max(0.45, 0.88 + jitter * 0.35)),
+                Math.min(0.78, Math.max(0.18, 0.34 + t * 0.24 + jitter)),
+                Math.min(0.86, Math.max(0.32, 0.64 + t * 0.14 + jitter))
               ];
             },
-            0.22 + cIdx * 0.08 + rand() * 0.22,
+            0.2 + cIdx * 0.07 + rand() * 0.2,
             4
           );
         }
@@ -733,32 +729,32 @@
           offsetX + sx * 0.25 * scale,
           offsetY - 1.75 * scale,
           offsetZ,
-          105,
-          0.02 * scale
+          170,
+          0.03 * scale
         );
 
-        const tiers = 11;
+        const tiers = 13;
         for (let t = 0; t < tiers; t++) {
           const frac = t / tiers;
-          const yPos = THREE.MathUtils.lerp(0.15, topY - 0.08, frac);
+          const yPos = THREE.MathUtils.lerp(0.12, topY - 0.05, frac);
           const xPos = THREE.MathUtils.lerp(sx * 0.85, topX, frac);
-          const around = 5;
+          const around = 6;
           for (let a = 0; a < around; a++) {
             const ang = (a / around) * Math.PI * 2 + t * 0.7;
-            const rad = 0.085 * (1 - frac * 0.35);
+            const rad = 0.095 * (1 - frac * 0.32);
             pushFloret(
               pts,
               rand,
               offsetX + (xPos + Math.cos(ang) * rad) * scale,
               offsetY + (yPos + (rand() - 0.5) * 0.05) * scale,
               offsetZ + (Math.sin(ang) * rad) * scale,
-              0.075 * scale,
+              0.09 * scale,
               (pT, rng) => [
-                Math.min(0.9, Math.max(0.35, 0.52 + pT * 0.22 + (rng() - 0.5) * 0.12)),
-                Math.min(0.8, Math.max(0.18, 0.34 + pT * 0.2 + (rng() - 0.5) * 0.1)),
-                Math.min(0.98, Math.max(0.55, 0.88 + (rng() - 0.5) * 0.08))
+                Math.min(0.78, Math.max(0.24, 0.38 + pT * 0.2 + (rng() - 0.5) * 0.12)),
+                Math.min(0.64, Math.max(0.12, 0.22 + pT * 0.16 + (rng() - 0.5) * 0.1)),
+                Math.min(0.94, Math.max(0.42, 0.8 + (rng() - 0.5) * 0.08))
               ],
-              0.2 + frac * 0.35 + idx * 0.04,
+              0.18 + frac * 0.32 + idx * 0.04,
               4
             );
           }
@@ -787,22 +783,22 @@
           offsetX + h.cx * 0.15 * scale,
           offsetY - 1.75 * scale,
           offsetZ,
-          120,
-          0.032 * scale
+          190,
+          0.04 * scale
         );
 
-        const layers = 2;
+        const layers = 3;
         for (let l = 0; l < layers; l++) {
-          const petalCount = l === 0 ? 28 : 22;
-          const len = h.r * (l === 0 ? 1.05 : 0.85);
+          const petalCount = l === 0 ? 32 : l === 1 ? 26 : 20;
+          const len = h.r * (l === 0 ? 1.08 : l === 1 ? 0.92 : 0.76);
           for (let p = 0; p < petalCount; p++) {
-            const ang = (p / petalCount) * Math.PI * 2 + l * 0.12;
-            const steps = Math.floor(24 * DENSITY);
+            const ang = (p / petalCount) * Math.PI * 2 + l * 0.16;
+            const steps = Math.floor(34 * DENSITY);
             for (let s = 0; s < steps; s++) {
               const u = s / steps;
-              const width = Math.sin(u * Math.PI) * 0.11 * h.r;
-              const tilt = (l === 0 ? 0.18 : 0.34) * Math.sin(u * Math.PI * 0.75);
-              const along = h.r * 0.38 + u * len;
+              const width = Math.sin(u * Math.PI) * 0.13 * h.r;
+              const tilt = (0.14 + l * 0.11) * Math.sin(u * Math.PI * 0.75);
+              const along = h.r * 0.35 + u * len;
               const perp = (rand() - 0.5) * width;
 
               const lx = Math.cos(ang) * along - Math.sin(ang) * perp;
@@ -817,22 +813,22 @@
                 ox: offsetX + h.cx * scale,
                 oy: offsetY + (h.cy - 0.2) * scale,
                 oz: offsetZ + h.cz * scale,
-                r: isInner ? 1.0 : 0.96 + (rand() - 0.5) * 0.04,
-                g: isInner ? 0.58 + u * 0.32 : 0.8 + (rand() - 0.5) * 0.1,
-                b: isInner ? 0.05 : 0.07 + (rand() - 0.5) * 0.04,
-                delay: 0.22 + hIdx * 0.08 + u * 0.32
+                r: isInner ? 0.96 : 0.92 + (rand() - 0.5) * 0.04,
+                g: isInner ? 0.48 + u * 0.25 : 0.72 + (rand() - 0.5) * 0.09,
+                b: isInner ? 0.03 : 0.04 + (rand() - 0.5) * 0.03,
+                delay: 0.2 + hIdx * 0.07 + u * 0.3
               });
             }
           }
         }
 
-        const discPts = Math.floor(260 * DENSITY);
+        const discPts = Math.floor(420 * DENSITY);
         for (let d = 0; d < discPts; d++) {
-          const rad = Math.sqrt(rand()) * h.r * 0.42;
+          const rad = Math.sqrt(rand()) * h.r * 0.44;
           const theta = rand() * Math.PI * 2;
           const dx = Math.cos(theta) * rad;
           const dz = Math.sin(theta) * rad;
-          const dy = 0.06 + (1 - rad / (h.r * 0.42)) * 0.05 + (rand() - 0.5) * 0.02;
+          const dy = 0.06 + (1 - rad / (h.r * 0.44)) * 0.06 + (rand() - 0.5) * 0.025;
           const seedWarm = rand() > 0.72;
           pts.push({
             x: offsetX + (h.cx + dx) * scale,
@@ -841,10 +837,10 @@
             ox: offsetX + h.cx * scale,
             oy: offsetY + h.cy * scale,
             oz: offsetZ + h.cz * scale,
-            r: seedWarm ? 0.52 : 0.24 + rand() * 0.1,
-            g: seedWarm ? 0.28 : 0.12 + rand() * 0.06,
-            b: 0.05,
-            delay: 0.25 + hIdx * 0.08
+            r: seedWarm ? 0.45 : 0.18 + rand() * 0.07,
+            g: seedWarm ? 0.22 : 0.09 + rand() * 0.04,
+            b: 0.03,
+            delay: 0.22 + hIdx * 0.07
           });
         }
       });
@@ -872,22 +868,22 @@
           offsetX + c.x * 0.2 * scale,
           offsetY - 1.75 * scale,
           offsetZ,
-          115,
-          0.025 * scale
+          180,
+          0.035 * scale
         );
 
         for (let p = 0; p < 6; p++) {
           const az = (p / 6) * Math.PI * 2 + idx * 0.4;
-          const steps = Math.floor(38 * DENSITY);
+          const steps = Math.floor(55 * DENSITY);
           for (let s = 0; s < steps; s++) {
             const u = s / steps;
             const reach = Math.sin(u * Math.PI * 0.82) * 0.72;
             const lift = Math.sin(u * Math.PI) * 0.45 - u * u * 0.35;
             const curl = Math.pow(u, 2.2) * 0.28;
-            const w = Math.sin(u * Math.PI) * 0.045;
+            const w = Math.sin(u * Math.PI) * 0.065;
             const px = c.x + Math.cos(az) * (reach - curl) + (rand() - 0.5) * w;
             const pz = c.z + Math.sin(az) * (reach - curl) + (rand() - 0.5) * w;
-            const py = c.y + lift + (rand() - 0.5) * 0.025;
+            const py = c.y + lift + (rand() - 0.5) * 0.035;
 
             pts.push({
               x: offsetX + px * scale,
@@ -896,35 +892,35 @@
               ox: offsetX + c.x * scale,
               oy: offsetY + c.y * scale,
               oz: offsetZ + c.z * scale,
-              r: 0.94 + (rand() - 0.5) * 0.05,
-              g: 0.08 + u * 0.08,
-              b: 0.14 + u * 0.08,
-              delay: 0.2 + idx * 0.07 + u * 0.35
+              r: 0.9 + (rand() - 0.5) * 0.05,
+              g: 0.06 + u * 0.06,
+              b: 0.1 + u * 0.06,
+              delay: 0.18 + idx * 0.07 + u * 0.32
             });
           }
         }
 
-        const stamenCount = 12;
+        const stamenCount = 15;
         for (let st = 0; st < stamenCount; st++) {
           const az = (st / stamenCount) * Math.PI * 2 + 0.2;
           const elev = 0.25 + rand() * 0.85;
           const length = 0.78 + rand() * 0.42;
-          const steps = Math.floor(28 * DENSITY);
+          const steps = Math.floor(40 * DENSITY);
           for (let s = 0; s < steps; s++) {
             const u = s / steps;
             const rDist = u * length * Math.cos(elev * 0.55);
             const yArc = u * length * Math.sin(elev * 0.65) - u * u * 0.24;
             pts.push({
-              x: offsetX + (c.x + Math.cos(az) * rDist + (rand() - 0.5) * 0.012) * scale,
-              y: offsetY + (c.y + yArc + (rand() - 0.5) * 0.012) * scale,
-              z: offsetZ + (c.z + Math.sin(az) * rDist + (rand() - 0.5) * 0.012) * scale,
+              x: offsetX + (c.x + Math.cos(az) * rDist + (rand() - 0.5) * 0.018) * scale,
+              y: offsetY + (c.y + yArc + (rand() - 0.5) * 0.018) * scale,
+              z: offsetZ + (c.z + Math.sin(az) * rDist + (rand() - 0.5) * 0.018) * scale,
               ox: offsetX + c.x * scale,
               oy: offsetY + c.y * scale,
               oz: offsetZ + c.z * scale,
-              r: u > 0.92 ? 1.0 : 0.9,
-              g: u > 0.92 ? 0.36 : 0.06,
-              b: u > 0.92 ? 0.22 : 0.12,
-              delay: 0.28 + idx * 0.07 + u * 0.4
+              r: u > 0.92 ? 0.96 : 0.85,
+              g: u > 0.92 ? 0.3 : 0.05,
+              b: u > 0.92 ? 0.16 : 0.09,
+              delay: 0.24 + idx * 0.07 + u * 0.38
             });
           }
         }
@@ -938,9 +934,9 @@
       const rand = mulberry32(505);
       const pts = [];
       const roses = [
-        { cx: -0.34, cy: 0.42, cz: 0.12, rad: 0.52, tone: 'crimson' },
-        { cx: 0.32, cy: 0.34, cz: 0.15, rad: 0.48, tone: 'pink' },
-        { cx: 0.04, cy: 0.84, cz: -0.02, rad: 0.56, tone: 'crimson' }
+        { cx: -0.34, cy: 0.42, cz: 0.12, rad: 0.54, tone: 'crimson' },
+        { cx: 0.32, cy: 0.34, cz: 0.15, rad: 0.5, tone: 'pink' },
+        { cx: 0.04, cy: 0.84, cz: -0.02, rad: 0.58, tone: 'crimson' }
       ];
 
       roses.forEach((rs, rIdx) => {
@@ -953,41 +949,41 @@
           offsetX + rs.cx * 0.15 * scale,
           offsetY - 1.75 * scale,
           offsetZ,
-          120,
-          0.03 * scale
+          190,
+          0.038 * scale
         );
 
-        const shells = 7;
+        const shells = 8;
         for (let sh = 0; sh < shells; sh++) {
           const sFrac = (sh + 1) / shells;
-          const petalsInShell = 4 + sh * 2;
+          const petalsInShell = 5 + sh * 2;
           const shellRad = rs.rad * sFrac;
 
           for (let p = 0; p < petalsInShell; p++) {
             const ang = (p / petalsInShell) * Math.PI * 2 + sh * 0.65;
-            const pPts = Math.floor(32 * DENSITY);
+            const pPts = Math.floor(48 * DENSITY);
             for (let k = 0; k < pPts; k++) {
               const u = k / pPts;
               const v = (rand() - 0.5) * 2;
-              const cupR = shellRad * (0.45 + 0.55 * u);
-              const spreadAng = ang + v * (0.35 + sFrac * 0.25);
+              const cupR = shellRad * (0.38 + 0.62 * u);
+              const spreadAng = ang + v * (0.38 + sFrac * 0.25);
               const px = rs.cx + Math.cos(spreadAng) * cupR;
               const pz = rs.cz + Math.sin(spreadAng) * cupR;
-              const py = rs.cy + (1 - sFrac) * 0.32 + u * 0.22 * sFrac - Math.abs(v) * 0.06;
+              const py = rs.cy + (1 - sFrac) * 0.32 + u * 0.24 * sFrac - Math.abs(v) * 0.065;
 
-              const fuzz = rand() > 0.82 ? 0.035 : 0.012;
-              let rCol = 0.88;
-              let gCol = 0.12;
-              let bCol = 0.24;
+              const fuzz = rand() > 0.78 ? 0.042 : 0.015;
+              let rCol = 0.86;
+              let gCol = 0.09;
+              let bCol = 0.18;
 
               if (rs.tone === 'pink') {
-                rCol = Math.min(0.98, 0.92 + (rand() - 0.5) * 0.08);
-                gCol = Math.min(0.85, 0.42 + u * 0.25 + (rand() - 0.5) * 0.08);
-                bCol = Math.min(0.9, 0.6 + u * 0.2 + (rand() - 0.5) * 0.08);
+                rCol = Math.min(0.94, 0.84 + (rand() - 0.5) * 0.08);
+                gCol = Math.min(0.72, 0.32 + u * 0.2 + (rand() - 0.5) * 0.07);
+                bCol = Math.min(0.8, 0.5 + u * 0.16 + (rand() - 0.5) * 0.07);
               } else {
-                rCol = Math.min(0.96, 0.76 + u * 0.2 + (rand() - 0.5) * 0.08);
-                gCol = Math.max(0.04, 0.07 + (1 - sFrac) * 0.08);
-                bCol = Math.max(0.08, 0.14 + u * 0.14);
+                rCol = Math.min(0.92, 0.68 + u * 0.18 + (rand() - 0.5) * 0.08);
+                gCol = Math.max(0.03, 0.04 + (1 - sFrac) * 0.06);
+                bCol = Math.max(0.05, 0.09 + u * 0.1);
               }
 
               pts.push({
@@ -1000,7 +996,7 @@
                 r: rCol,
                 g: gCol,
                 b: bCol,
-                delay: 0.18 + rIdx * 0.08 + sFrac * 0.38
+                delay: 0.16 + rIdx * 0.07 + sFrac * 0.35
               });
             }
           }
@@ -1015,8 +1011,8 @@
       const rand = mulberry32(606);
       const pts = [];
       const blooms = [
-        { cx: -0.45, cy: 0.18, cz: 0.05, sc: 0.75, tilt: 0.35 },
-        { cx: 0.22, cy: 0.85, cz: 0.08, sc: 1.05, tilt: -0.15 }
+        { cx: -0.45, cy: 0.18, cz: 0.05, sc: 0.78, tilt: 0.35 },
+        { cx: 0.22, cy: 0.85, cz: 0.08, sc: 1.08, tilt: -0.15 }
       ];
 
       blooms.forEach((bl, bIdx) => {
@@ -1029,18 +1025,18 @@
           offsetX + bl.cx * 0.12 * scale,
           offsetY - 1.75 * scale,
           offsetZ,
-          120,
-          0.028 * scale
+          190,
+          0.036 * scale
         );
 
         for (let p = 0; p < 6; p++) {
           const ang = (p / 6) * Math.PI * 2 + bIdx * 0.5;
-          const steps = Math.floor(48 * DENSITY);
+          const steps = Math.floor(72 * DENSITY);
           for (let s = 0; s < steps; s++) {
             const u = s / steps;
             const across = (rand() - 0.5) * 2;
-            const widthEnv = Math.sin(u * Math.PI) * 0.24 * bl.sc;
-            const reach = u * 0.78 * bl.sc;
+            const widthEnv = Math.sin(u * Math.PI) * 0.26 * bl.sc;
+            const reach = u * 0.8 * bl.sc;
             const recurve = Math.pow(u, 2.0) * 0.24 * bl.sc;
             const cupY = Math.sin(u * Math.PI * 0.7) * 0.22 * bl.sc - recurve + Math.abs(across) * 0.04;
 
@@ -1048,22 +1044,22 @@
             const lz = Math.sin(ang) * reach + Math.cos(ang) * across * widthEnv;
 
             const edgeWeight = Math.abs(across);
-            const fringe = edgeWeight > 0.78 && rand() > 0.45 ? (rand() - 0.5) * 0.08 * bl.sc : 0.012;
+            const fringe = edgeWeight > 0.76 && rand() > 0.35 ? (rand() - 0.5) * 0.11 * bl.sc : 0.016;
 
-            const isSpeckle = u < 0.65 && Math.abs(across) < 0.45 && rand() < 0.08;
-            const isEdge = edgeWeight > 0.84;
+            const isSpeckle = u < 0.65 && Math.abs(across) < 0.45 && rand() < 0.09;
+            const isEdge = edgeWeight > 0.82;
 
-            let rC = 0.92;
-            let gC = 0.12;
-            let bC = 0.32;
+            let rC = 0.88;
+            let gC = 0.08;
+            let bC = 0.22;
             if (isSpeckle) {
-              rC = 0.24;
-              gC = 0.03;
-              bC = 0.08;
+              rC = 0.2;
+              gC = 0.02;
+              bC = 0.05;
             } else if (isEdge) {
-              rC = 0.98;
-              gC = 0.72;
-              bC = 0.8;
+              rC = 0.9;
+              gC = 0.56;
+              bC = 0.66;
             }
 
             pts.push({
@@ -1076,29 +1072,29 @@
               r: rC,
               g: gC,
               b: bC,
-              delay: 0.2 + bIdx * 0.1 + u * 0.38
+              delay: 0.18 + bIdx * 0.09 + u * 0.35
             });
           }
         }
 
         for (let st = 0; st < 6; st++) {
           const ang = (st / 6) * Math.PI * 2 + 0.26;
-          const len = 0.52 * bl.sc;
-          const steps = Math.floor(20 * DENSITY);
+          const len = 0.54 * bl.sc;
+          const steps = Math.floor(30 * DENSITY);
           for (let s = 0; s < steps; s++) {
             const u = s / steps;
-            const tip = u > 0.88;
+            const tip = u > 0.86;
             pts.push({
-              x: offsetX + (bl.cx + Math.cos(ang) * u * len * 0.75 + (rand() - 0.5) * 0.015) * scale,
-              y: offsetY + (bl.cy + u * len * 0.65 + (rand() - 0.5) * 0.015) * scale,
-              z: offsetZ + (bl.cz + Math.sin(ang) * u * len * 0.75 + (rand() - 0.5) * 0.015) * scale,
+              x: offsetX + (bl.cx + Math.cos(ang) * u * len * 0.75 + (rand() - 0.5) * 0.018) * scale,
+              y: offsetY + (bl.cy + u * len * 0.65 + (rand() - 0.5) * 0.018) * scale,
+              z: offsetZ + (bl.cz + Math.sin(ang) * u * len * 0.75 + (rand() - 0.5) * 0.018) * scale,
               ox: offsetX + bl.cx * scale,
               oy: offsetY + bl.cy * scale,
               oz: offsetZ + bl.cz * scale,
-              r: tip ? 1.0 : 0.85,
-              g: tip ? 0.56 : 0.78,
-              b: tip ? 0.08 : 0.25,
-              delay: 0.3 + bIdx * 0.1 + u * 0.3
+              r: tip ? 0.95 : 0.8,
+              g: tip ? 0.48 : 0.7,
+              b: tip ? 0.05 : 0.2,
+              delay: 0.26 + bIdx * 0.09 + u * 0.28
             });
           }
         }
@@ -1129,7 +1125,7 @@
     ];
 
     const stageClouds = stageBuilders.map((fn) => {
-      const cloud = createBotanicalCloud(fn(), isMobile ? 0.036 : 0.03, 0.84);
+      const cloud = createBotanicalCloud(fn(), isMobile ? 0.048 : 0.042, 0.52);
       cloud.visible = false;
       scene.add(cloud);
       return cloud;
@@ -1196,7 +1192,6 @@
     });
 
     function getCameraFraming(aspect, isBouquetWithCard, isLetterExpanded) {
-      // Generous portrait distance so stems and top blossoms never crop out
       const baseZ = aspect < 1 ? Math.min(13.5, 7.6 / Math.max(0.45, aspect * 1.05)) : 6.8;
       const baseY = isBouquetWithCard
         ? (aspect < 1 ? (isLetterExpanded ? -0.35 : -0.05) : 0.3)
