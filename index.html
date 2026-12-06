@@ -1,1363 +1,179 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>For Sabuu — 3D Botanical Bloom</title>
-  <style>
-    :root {
-      --bg: #000000;
-      --surface: rgba(16, 16, 20, 0.78);
-      --border: rgba(255, 255, 255, 0.14);
-      --text: #f7f4f8;
-      --muted: rgba(247, 244, 248, 0.72);
-      --accent: #ff5d8f;
-      --accent-soft: rgba(255, 93, 143, 0.24);
-    }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    html, body {
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      background: var(--bg);
-      color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      user-select: none;
-    }
-
-    #canvas-wrap {
-      position: fixed;
-      inset: 0;
-      z-index: 1;
-      touch-action: none;
-    }
-
-    canvas {
-      display: block;
-      width: 100%;
-      height: 100%;
-    }
-
-    /* Opening Screen */
-    #intro-overlay {
-      position: fixed;
-      inset: 0;
-      z-index: 20;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 24px;
-      background: radial-gradient(circle at 50% 45%, rgba(255, 93, 143, 0.12), rgba(0, 0, 0, 0.96) 72%);
-      transition: opacity 0.9s ease, visibility 0.9s ease;
-    }
-
-    #intro-overlay.hidden {
-      opacity: 0;
-      visibility: hidden;
-      pointer-events: none;
-    }
-
-    .intro-card {
-      max-width: 440px;
-      width: 100%;
-      text-align: center;
-      padding: 34px 26px;
-      border-radius: 24px;
-      background: rgba(14, 14, 18, 0.85);
-      border: 1px solid var(--border);
-      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.85);
-      backdrop-filter: blur(12px);
-    }
-
-    .intro-tag {
-      font-size: 12px;
-      letter-spacing: 0.22em;
-      text-transform: uppercase;
-      color: #ff9ebb;
-      margin-bottom: 12px;
-    }
-
-    .intro-title {
-      font-size: clamp(28px, 6vw, 38px);
-      font-weight: 600;
-      letter-spacing: -0.02em;
-      margin-bottom: 14px;
-    }
-
-    .intro-copy {
-      font-size: 15px;
-      line-height: 1.65;
-      color: var(--muted);
-      margin-bottom: 26px;
-    }
-
-    .btn-primary {
-      appearance: none;
-      border: 1px solid rgba(255, 130, 170, 0.45);
-      background: linear-gradient(135deg, #ff4d83, #c92a5d);
-      color: #fff;
-      font-size: 15px;
-      font-weight: 600;
-      padding: 13px 28px;
-      border-radius: 999px;
-      cursor: pointer;
-      box-shadow: 0 10px 30px rgba(255, 77, 131, 0.35);
-      transition: transform 0.2s ease, box-shadow 0.2s ease;
-    }
-
-    .btn-primary:hover {
-      transform: translateY(-1px);
-      box-shadow: 0 14px 36px rgba(255, 77, 131, 0.48);
-    }
-
-    .btn-primary:active {
-      transform: scale(0.98);
-    }
-
-    /* Top Bar */
-    #top-bar {
-      position: fixed;
-      top: 0;
-      left: 0;
-      right: 0;
-      z-index: 10;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 12px 16px;
-      background: linear-gradient(to bottom, rgba(0, 0, 0, 0.75), transparent);
-      pointer-events: none;
-    }
-
-    .stage-label {
-      pointer-events: auto;
-      font-size: 12px;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      color: rgba(255, 255, 255, 0.88);
-      background: var(--surface);
-      border: 1px solid var(--border);
-      padding: 6px 13px;
-      border-radius: 999px;
-      backdrop-filter: blur(8px);
-    }
-
-    .top-actions {
-      pointer-events: auto;
-      display: flex;
-      gap: 8px;
-    }
-
-    .icon-btn {
-      appearance: none;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      color: var(--text);
-      font-size: 12px;
-      padding: 6px 12px;
-      border-radius: 999px;
-      cursor: pointer;
-      backdrop-filter: blur(8px);
-      transition: background 0.2s ease, border-color 0.2s ease;
-    }
-
-    .icon-btn:hover {
-      background: rgba(34, 34, 42, 0.9);
-      border-color: rgba(255, 255, 255, 0.28);
-    }
-
-    /* Dedication Message & Letter for Sabuu */
-    #dedication-card {
-      position: fixed;
-      left: 50%;
-      bottom: 92px;
-      transform: translate(-50%, 16px);
-      z-index: 12;
-      width: min(92vw, 520px);
-      max-height: 29vh;
-      overflow-y: auto;
-      padding: 13px 15px;
-      border-radius: 20px;
-      background: rgba(8, 8, 12, 0.78);
-      border: 1px solid rgba(255, 145, 180, 0.28);
-      backdrop-filter: blur(12px);
-      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.88);
-      text-align: center;
-      opacity: 0;
-      visibility: hidden;
-      pointer-events: none;
-      user-select: text;
-      transition: opacity 1.2s ease, transform 1.2s ease, visibility 1.2s ease;
-    }
-
-    #dedication-card.visible {
-      opacity: 1;
-      visibility: visible;
-      transform: translate(-50%, 0);
-      pointer-events: auto;
-    }
-
-    #dedication-card.expanded {
-      max-height: 44vh;
-      text-align: left;
-    }
-
-    .card-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 6px;
-    }
-
-    .dedication-heading {
-      font-size: clamp(16px, 3.8vw, 20px);
-      font-weight: 600;
-      color: #ff9ebb;
-    }
-
-    .letter-toggle-btn {
-      appearance: none;
-      background: rgba(255, 93, 143, 0.18);
-      border: 1px solid rgba(255, 145, 180, 0.42);
-      color: #ffd0df;
-      font-size: 11.5px;
-      font-weight: 600;
-      padding: 5px 11px;
-      border-radius: 999px;
-      cursor: pointer;
-      flex-shrink: 0;
-      transition: background 0.2s ease;
-    }
-
-    .letter-toggle-btn:hover {
-      background: rgba(255, 93, 143, 0.3);
-    }
-
-    .dedication-body p {
-      font-size: clamp(12px, 3vw, 14px);
-      line-height: 1.42;
-      color: rgba(250, 246, 248, 0.92);
-      margin-bottom: 5px;
-    }
-
-    .dedication-body p:last-child {
-      margin-bottom: 0;
-    }
-
-    .letter-panel {
-      display: none;
-      margin-top: 8px;
-      padding-top: 8px;
-      border-top: 1px solid rgba(255, 255, 255, 0.12);
-    }
-
-    .letter-panel.open {
-      display: block;
-    }
-
-    .letter-panel p {
-      font-size: clamp(12px, 3vw, 13.8px);
-      line-height: 1.52;
-      color: rgba(252, 244, 247, 0.94);
-      margin-bottom: 8px;
-    }
-
-    .letter-sign {
-      margin-top: 8px;
-      font-style: italic;
-      color: #ffb6cd;
-    }
-
-    /* Bottom Navigation & Replay */
-    #bottom-bar {
-      position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      z-index: 11;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      padding: 10px 12px 14px;
-      background: linear-gradient(to top, rgba(0, 0, 0, 0.92), rgba(0, 0, 0, 0.5) 70%, transparent);
-    }
-
-    .flower-tabs {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 5px;
-      max-width: 100%;
-    }
-
-    .tab-btn {
-      appearance: none;
-      flex: 0 0 auto;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      color: var(--muted);
-      font-size: 11.5px;
-      font-weight: 500;
-      padding: 6px 10px;
-      border-radius: 999px;
-      cursor: pointer;
-      backdrop-filter: blur(8px);
-      transition: all 0.2s ease;
-    }
-
-    .tab-btn.active {
-      background: var(--accent-soft);
-      border-color: rgba(255, 110, 155, 0.65);
-      color: #fff;
-    }
-
-    .replay-btn {
-      appearance: none;
-      flex: 0 0 auto;
-      background: rgba(255, 255, 255, 0.14);
-      border: 1px solid rgba(255, 255, 255, 0.26);
-      color: #fff;
-      font-size: 11.5px;
-      font-weight: 600;
-      padding: 6px 12px;
-      border-radius: 999px;
-      cursor: pointer;
-      backdrop-filter: blur(8px);
-      transition: background 0.2s ease;
-    }
-
-    .replay-btn:hover {
-      background: rgba(255, 255, 255, 0.22);
-    }
-
-    @media (max-width: 600px) {
-      #dedication-card {
-        bottom: 96px;
-        padding: 12px 14px;
-      }
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A Garden for Sabuu</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#050307;color:#fff;font-family:Georgia,serif}
+  #scene{position:fixed;inset:0}
+  .shade{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 20%,rgba(0,0,0,.58) 100%)}
+  .message{position:fixed;left:0;right:0;bottom:8%;text-align:center;padding:0 20px;pointer-events:none;text-shadow:0 2px 18px #000}
+  .message .small{font:12px Arial,sans-serif;letter-spacing:5px;text-transform:uppercase;color:#d9b9d2}
+  .message h1{font-size:clamp(28px,6vw,48px);font-weight:normal;margin:10px 0 8px;color:#fff0f7}
+  .message p{font-size:clamp(14px,3vw,18px);color:#e9dbe5;margin:0}
+  .top{position:fixed;top:22px;left:0;right:0;text-align:center;font:11px Arial,sans-serif;letter-spacing:4px;color:#bca9ba}
+  .hint{position:fixed;bottom:20px;left:0;right:0;text-align:center;font:10px Arial,sans-serif;letter-spacing:2px;color:#8c7b8b}
+  @media (prefers-reduced-motion: reduce){.hint:after{content:" • motion reduced"}}
+</style>
 </head>
 <body>
-  <div id="canvas-wrap"></div>
+<div id="scene"></div>
+<div class="shade"></div>
+<div class="top">A LITTLE GARDEN MADE WITH LOVE</div>
+<div class="message">
+  <div class="small">for my favourite person</div>
+  <h1>For Sabuu 🌷</h1>
+  <p>Even on cloudy days, you deserve a garden of flowers.</p>
+</div>
+<div class="hint">A NEW FLOWER BLOOMS EVERY FEW SECONDS</div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
-  <!-- Opening Screen -->
-  <section id="intro-overlay" aria-label="Opening Screen">
-    <div class="intro-card">
-      <div class="intro-tag">For Sabuu 🌷❤️</div>
-      <h1 class="intro-title">A Botanical Bloom</h1>
-      <p class="intro-copy">
-        Every stem, petal, and blossom sculpted in 3D—blooming one by one into a bouquet made just for you.
-      </p>
-      <button id="start-btn" class="btn-primary">Begin the Bloom</button>
-    </div>
-  </section>
+const host=document.getElementById('scene');
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x050307);
+const camera=new THREE.PerspectiveCamera(36,innerWidth/innerHeight,.1,100);
+camera.position.set(0,1.2,9.5);
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setSize(innerWidth,innerHeight);
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.25;
+host.appendChild(renderer.domElement);
 
-  <!-- Top Controls -->
-  <header id="top-bar">
-    <div id="stage-label" class="stage-label">Hydrangea</div>
-    <div class="top-actions">
-      <button id="sound-btn" class="icon-btn" aria-pressed="false">Sound: Off</button>
-    </div>
-  </header>
+scene.add(new THREE.AmbientLight(0xffffff,1.15));
+const key=new THREE.PointLight(0xffd5e7,85,30);key.position.set(3,5,6);scene.add(key);
+const rim=new THREE.PointLight(0x8c7aff,55,25);rim.position.set(-4,2,-3);scene.add(rim);
+const fill=new THREE.PointLight(0xff784e,25,20);fill.position.set(-3,-1,4);scene.add(fill);
 
-  <!-- Dedication Message & Letter for Sabuu -->
-  <aside id="dedication-card" aria-live="polite">
-    <div class="card-header">
-      <div class="dedication-heading">For you, Sabuu ❤️</div>
-      <button id="letter-toggle-btn" class="letter-toggle-btn" aria-expanded="false">Read Letter</button>
-    </div>
-    <div class="dedication-body">
-      <p>If I could send you a little piece of happiness, I'd make it bloom into a thousand flowers.</p>
-      <p>Every petal carries a little reminder that you are special.</p>
-      <p>And no matter how your day goes, I hope these flowers remind you that you deserve all the beautiful things in this world.</p>
-    </div>
-    <div id="letter-panel" class="letter-panel">
-      <p>Hey Sabuu,</p>
-      <p>I know today has felt a little heavy and your heart isn't quite at ease. You don't have to force a smile right now or rush yourself to feel okay—it's completely fine to just breathe and take things slow today.</p>
-      <p>Even on days when everything feels a bit cloudy, please don't forget how deeply cared for, gentle, and genuinely precious you are. If I could sit right beside you and hand you real flowers that never fade, I would in a heartbeat.</p>
-      <p>Take your time, be kind to yourself tonight, and remember you're never carrying your bad days all alone.</p>
-      <p class="letter-sign">Always rooting for your smile,<br />Yours</p>
-    </div>
-  </aside>
+const garden=new THREE.Group();scene.add(garden);
+const green=new THREE.MeshStandardMaterial({color:0x23743b,roughness:.78});
+const leafMat=new THREE.MeshStandardMaterial({color:0x2e8b45,roughness:.75,side:THREE.DoubleSide});
+const gold=new THREE.MeshStandardMaterial({color:0xffbd25,roughness:.55});
+const darkGold=new THREE.MeshStandardMaterial({color:0x56301a,roughness:.9});
+const fuzzMat=new THREE.PointsMaterial({color:0xffe8df,size:.018,transparent:true,opacity:.58});
 
-  <!-- Bottom Flower Selector & Replay -->
-  <nav id="bottom-bar" aria-label="Flower Stages">
-    <div id="flower-tabs" class="flower-tabs">
-      <button class="tab-btn active" data-stage="0">Hydrangea</button>
-      <button class="tab-btn" data-stage="1">Lavender</button>
-      <button class="tab-btn" data-stage="2">Sunflower</button>
-      <button class="tab-btn" data-stage="3">Spider Lily</button>
-      <button class="tab-btn" data-stage="4">Rose</button>
-      <button class="tab-btn" data-stage="5">Red Lily</button>
-      <button class="tab-btn" data-stage="6">Mixed Bouquet</button>
-    </div>
-    <button id="replay-btn" class="replay-btn">Replay</button>
-  </nav>
-
-  <script type="importmap">
-    {
-      "imports": {
-        "three": "https://unpkg.com/three@0.169.0/build/three.module.js"
+function stem(group,x,z,height,lean=0){
+  const curve=new THREE.QuadraticBezierCurve3(new THREE.Vector3(x,0,z),new THREE.Vector3(x+lean*.5,height*.55,z),new THREE.Vector3(x+lean,height,z));
+  const mesh=new THREE.Mesh(new THREE.TubeGeometry(curve,24,.035,8,false),green);group.add(mesh);
+  for(let i=0;i<2;i++){
+    const leaf=new THREE.Mesh(new THREE.SphereGeometry(1,12,8),leafMat);
+    leaf.scale.set(.11,.42,.045);leaf.position.set(x+lean*(.25+i*.25)+(i===0?-.22:.2),height*(.28+i*.18),z+.02);
+    leaf.rotation.z=i===0?.85:-.85;group.add(leaf);
+  }
+  return new THREE.Vector3(x+lean, height, z);
+}
+function petalGeometry(length,width,cup=.22){
+  const verts=[],indices=[],uSeg=10,vSeg=16;
+  for(let i=0;i<=vSeg;i++){
+    const t=i/vSeg, w=Math.pow(Math.sin(Math.PI*t),.72)*width;
+    for(let j=0;j<=uSeg;j++){
+      const u=j/uSeg*2-1;
+      const y=t*length;
+      const z=cup*(u*u)*Math.sin(Math.PI*t)+.12*Math.sin(Math.PI*t);
+      verts.push(u*w,y,z);
+    }
+  }
+  for(let i=0;i<vSeg;i++)for(let j=0;j<uSeg;j++){
+    const a=i*(uSeg+1)+j,b=a+uSeg+1;
+    indices.push(a,b,a+1,b,b+1,a+1);
+  }
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));g.setIndex(indices);g.computeVertexNormals();return g;
+}
+function addPetals(group,center,count,material,length,width,tilt=0,rotation=0){
+  const geo=petalGeometry(length,width);
+  for(let i=0;i<count;i++){
+    const a=i/count*Math.PI*2+rotation;
+    const p=new THREE.Mesh(geo,material);p.position.copy(center);
+    p.rotation.y=-a;p.rotation.x=tilt;p.rotation.z=0;
+    p.rotateY(Math.PI/2);p.rotation.y=a;
+    p.rotation.z=-Math.sin(a)*.16;
+    group.add(p);
+  }
+}
+function flowerHead(group,center,type){
+  if(type==='lily'){
+    const red=new THREE.MeshStandardMaterial({color:0xe51c43,roughness:.68,side:THREE.DoubleSide});
+    const inner=new THREE.MeshStandardMaterial({color:0xff5265,roughness:.62,side:THREE.DoubleSide});
+    addPetals(group,center,6,red,1.25,.34,.18,0);
+    addPetals(group,center.clone().add(new THREE.Vector3(0,.05,0)),3,inner,1.08,.25,.32,.35);
+    for(let i=0;i<6;i++){const a=i*Math.PI/3;const st=new THREE.Mesh(new THREE.CylinderGeometry(.012,.018,.48,6),gold);st.position.copy(center).add(new THREE.Vector3(Math.cos(a)*.12,.48,Math.sin(a)*.12));st.rotation.z=Math.cos(a)*-.25;st.rotation.x=Math.sin(a)*.25;group.add(st);
+      const tip=new THREE.Mesh(new THREE.SphereGeometry(.055,8,8),new THREE.MeshStandardMaterial({color:0xff9b16}));tip.position.copy(st.position).add(new THREE.Vector3(Math.cos(a)*.12,.23,Math.sin(a)*.12));group.add(tip);}
+    const dots=new THREE.Points(new THREE.BufferGeometry(),fuzzMat);group.add(dots);
+  } else if(type==='rose'){
+    const colors=[0xa9082c,0xd51b40,0xf06b7b,0x9f1234];
+    for(let layer=0;layer<4;layer++){
+      const mat=new THREE.MeshStandardMaterial({color:colors[layer],roughness:.82,side:THREE.DoubleSide});
+      const n=layer===0?9:7, radius=.08+layer*.12;
+      for(let i=0;i<n;i++){
+        const a=i/n*Math.PI*2+layer*.34;
+        const pet=new THREE.Mesh(petalGeometry(.62-layer*.055,.24+layer*.025,.18),mat);
+        pet.position.copy(center).add(new THREE.Vector3(Math.cos(a)*radius,layer*.09,Math.sin(a)*radius));
+        pet.rotation.y=a;pet.rotation.x=-.2+layer*.16;pet.rotation.z=Math.cos(a)*.3;group.add(pet);
       }
     }
-  </script>
-
-  <script type="module">
-    import * as THREE from 'three';
-
-    const STAGES = [
-      { name: 'Hydrangea', duration: 2.3 },
-      { name: 'Lavender', duration: 2.2 },
-      { name: 'Sunflower', duration: 2.4 },
-      { name: 'Spider Lily', duration: 2.4 },
-      { name: 'Rose', duration: 2.4 },
-      { name: 'Red Lily', duration: 2.4 },
-      { name: 'Mixed Bouquet', duration: 999 }
-    ];
-
-    const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.innerWidth < 768;
-    const DENSITY = isMobile ? 0.9 : 1.25;
-
-    function mulberry32(seed) {
-      let a = seed >>> 0;
-      return function () {
-        a |= 0;
-        a = (a + 0x6d2b79f5) | 0;
-        let t = Math.imul(a ^ (a >>> 15), 1 | a);
-        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-      };
+  } else if(type==='sunflower'){
+    const yellow=new THREE.MeshStandardMaterial({color:0xffbd19,roughness:.8,side:THREE.DoubleSide});
+    const orange=new THREE.MeshStandardMaterial({color:0xf58b0a,roughness:.8,side:THREE.DoubleSide});
+    addPetals(group,center,18,yellow,1.05,.20,.04,0);
+    addPetals(group,center.clone().add(new THREE.Vector3(0,.015,0)),14,orange,.82,.16,.06,.12);
+    const disk=new THREE.Mesh(new THREE.CylinderGeometry(.36,.34,.16,32),darkGold);disk.position.copy(center).add(new THREE.Vector3(0,.12,0));group.add(disk);
+    for(let i=0;i<180;i++){const a=i*2.399,r=.33*Math.sqrt(i/180);const dot=new THREE.Mesh(new THREE.SphereGeometry(.018,5,5),gold);dot.position.copy(center).add(new THREE.Vector3(Math.cos(a)*r,.22+Math.sin(i)*.012,Math.sin(a)*r));group.add(dot);}
+  } else if(type==='lavender'){
+    const purple=new THREE.MeshStandardMaterial({color:0x9b71d5,roughness:.7});
+    for(let s=0;s<7;s++)for(let i=0;i<9;i++){
+      const y=i*.105, a=s/7*Math.PI*2;
+      const b=new THREE.Mesh(new THREE.SphereGeometry(.095-i*.003,9,7),purple);
+      b.scale.set(1,.82,.8);b.position.copy(center).add(new THREE.Vector3(Math.cos(a)*(.12+i*.008),y,Math.sin(a)*(.12+i*.008)));group.add(b);
     }
-
-    function easeOutQuint(x) {
-      return 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 5);
-    }
-
-    // Crisp dot gradient prevents overlapping particles from turning into a white blob
-    function createParticleTexture() {
-      const size = 64;
-      const canvas = document.createElement('canvas');
-      canvas.width = size;
-      canvas.height = size;
-      const ctx = canvas.getContext('2d');
-      const grad = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
-      grad.addColorStop(0, 'rgba(255, 255, 255, 1)');
-      grad.addColorStop(0.28, 'rgba(255, 255, 255, 0.75)');
-      grad.addColorStop(0.65, 'rgba(255, 255, 255, 0.18)');
-      grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, size, size);
-      return new THREE.CanvasTexture(canvas);
-    }
-
-    const particleTex = createParticleTexture();
-
-    const container = document.getElementById('canvas-wrap');
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x000000);
-
-    const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 100);
-
-    const renderer = new THREE.WebGLRenderer({
-      antialias: !isMobile,
-      powerPreference: 'high-performance'
-    });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.75 : 2));
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    container.appendChild(renderer.domElement);
-
-    function createBotanicalCloud(pointsData, pointSize = 0.045, opacity = 0.52) {
-      const count = pointsData.length;
-      const positions = new Float32Array(count * 3);
-      const colors = new Float32Array(count * 3);
-      const basePos = new Float32Array(count * 3);
-      const originPos = new Float32Array(count * 3);
-      const delays = new Float32Array(count);
-
-      for (let i = 0; i < count; i++) {
-        const p = pointsData[i];
-        basePos[i * 3] = p.x;
-        basePos[i * 3 + 1] = p.y;
-        basePos[i * 3 + 2] = p.z;
-
-        originPos[i * 3] = p.ox ?? 0;
-        originPos[i * 3 + 1] = p.oy ?? -1.5;
-        originPos[i * 3 + 2] = p.oz ?? 0;
-
-        positions[i * 3] = originPos[i * 3];
-        positions[i * 3 + 1] = originPos[i * 3 + 1];
-        positions[i * 3 + 2] = originPos[i * 3 + 2];
-
-        colors[i * 3] = p.r;
-        colors[i * 3 + 1] = p.g;
-        colors[i * 3 + 2] = p.b;
-
-        delays[i] = p.delay ?? 0;
-      }
-
-      const geo = new THREE.BufferGeometry();
-      geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-      geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-
-      const mat = new THREE.PointsMaterial({
-        size: pointSize,
-        map: particleTex,
-        vertexColors: true,
-        transparent: true,
-        opacity,
-        depthWrite: false,
-        blending: THREE.NormalBlending
-      });
-
-      const points = new THREE.Points(geo, mat);
-      points.userData = { basePos, originPos, delays, count, mat };
-      return points;
-    }
-
-    function updateCloudGrowth(cloud, progress, time) {
-      const { basePos, originPos, delays, count } = cloud.userData;
-      const attr = cloud.geometry.attributes.position;
-      const arr = attr.array;
-
-      for (let i = 0; i < count; i++) {
-        const d = delays[i];
-        const localT = Math.min(1, Math.max(0, (progress - d) / Math.max(0.08, 1 - d * 0.72)));
-        const e = easeOutQuint(localT);
-
-        const bx = basePos[i * 3];
-        const by = basePos[i * 3 + 1];
-        const bz = basePos[i * 3 + 2];
-
-        const ox = originPos[i * 3];
-        const oy = originPos[i * 3 + 1];
-        const oz = originPos[i * 3 + 2];
-
-        const heightFactor = Math.max(0, (by + 1.4) / 3.2);
-        const swayX = Math.sin(time * 1.4 + by * 2.1 + bx * 1.5) * 0.02 * e * heightFactor;
-        const swayZ = Math.cos(time * 1.15 + by * 1.8 + bz * 1.7) * 0.016 * e * heightFactor;
-
-        arr[i * 3] = ox + (bx - ox) * e + swayX;
-        arr[i * 3 + 1] = oy + (by - oy) * e;
-        arr[i * 3 + 2] = oz + (bz - oz) * e + swayZ;
-      }
-      attr.needsUpdate = true;
-    }
-
-    function pushStem(out, rand, topX, topY, topZ, botX = 0, botY = -1.75, botZ = 0, segments = 200, radius = 0.04) {
-      const pts = Math.max(80, Math.floor(segments * DENSITY));
-      for (let i = 0; i < pts; i++) {
-        const t = i / pts;
-        const curveX = THREE.MathUtils.lerp(botX, topX, t) + Math.sin(t * Math.PI) * (topX - botX) * 0.14;
-        const curveY = THREE.MathUtils.lerp(botY, topY, t);
-        const curveZ = THREE.MathUtils.lerp(botZ, topZ, t) + Math.cos(t * Math.PI) * 0.08;
-
-        const angle = rand() * Math.PI * 2;
-        const r = Math.sqrt(rand()) * radius * (1.15 - t * 0.25);
-        const greenShift = (rand() - 0.5) * 0.14;
-
-        out.push({
-          x: curveX + Math.cos(angle) * r,
-          y: curveY + (rand() - 0.5) * 0.012,
-          z: curveZ + Math.sin(angle) * r,
-          ox: botX,
-          oy: botY,
-          oz: botZ,
-          r: Math.max(0.05, 0.16 + greenShift * 0.35),
-          g: Math.min(0.85, Math.max(0.26, 0.52 + greenShift)),
-          b: Math.max(0.05, 0.14 + greenShift * 0.3),
-          delay: t * 0.26
-        });
-      }
-
-      for (let l = 0; l < 2; l++) {
-        const lt = 0.35 + l * 0.22;
-        const lx0 = THREE.MathUtils.lerp(botX, topX, lt);
-        const ly0 = THREE.MathUtils.lerp(botY, topY, lt);
-        const lz0 = THREE.MathUtils.lerp(botZ, topZ, lt);
-        const dir = l === 0 ? -1 : 1;
-        const leafPts = Math.floor(95 * DENSITY);
-
-        for (let j = 0; j < leafPts; j++) {
-          const u = j / leafPts;
-          const widthEnv = Math.sin(u * Math.PI) * 0.15;
-          const px = lx0 + dir * u * 0.62 + (rand() - 0.5) * widthEnv;
-          const py = ly0 + u * 0.26 - u * u * 0.18 + (rand() - 0.5) * 0.025;
-          const pz = lz0 + (rand() - 0.5) * widthEnv * 0.6;
-          out.push({
-            x: px,
-            y: py,
-            z: pz,
-            ox: lx0,
-            oy: ly0,
-            oz: lz0,
-            r: 0.14,
-            g: 0.48 + (rand() - 0.5) * 0.14,
-            b: 0.14,
-            delay: 0.18 + u * 0.22
-          });
-        }
-      }
-    }
-
-    function pushFloret(out, rand, cx, cy, cz, scale, paletteFn, baseDelay = 0.22, petalCount = 4) {
-      const ptsPerPetal = Math.max(20, Math.floor(32 * DENSITY));
-      for (let p = 0; p < petalCount; p++) {
-        const ang = (p / petalCount) * Math.PI * 2 + (rand() - 0.5) * 0.25;
-        for (let k = 0; k < ptsPerPetal; k++) {
-          const rNorm = k / ptsPerPetal;
-          const spread = Math.sin(rNorm * Math.PI * 0.85) * scale;
-          const cup = rNorm * rNorm * scale * 0.45;
-          const side = (rand() - 0.5) * scale * 0.54 * Math.sin(rNorm * Math.PI);
-
-          const dx = Math.cos(ang) * spread - Math.sin(ang) * side;
-          const dz = Math.sin(ang) * spread + Math.cos(ang) * side;
-          const dy = cup + (rand() - 0.5) * scale * 0.2;
-
-          const col = paletteFn(rNorm, rand);
-          out.push({
-            x: cx + dx,
-            y: cy + dy,
-            z: cz + dz,
-            ox: cx,
-            oy: cy - 0.35,
-            oz: cz,
-            r: col[0],
-            g: col[1],
-            b: col[2],
-            delay: baseDelay + rNorm * 0.25
-          });
-        }
-      }
-    }
-
-    // 1. HYDRANGEA
-    function buildHydrangea(offsetX = 0, offsetY = 0, offsetZ = 0, scale = 1) {
-      const rand = mulberry32(101);
-      const pts = [];
-      const stems = [
-        { tx: -0.22, ty: 0.55, tz: 0.05, bx: -0.04 },
-        { tx: 0.24, ty: 0.48, tz: -0.05, bx: 0.04 },
-        { tx: 0.02, ty: 0.82, tz: 0.08, bx: 0.0 }
-      ];
-      stems.forEach((s) => {
-        pushStem(
-          pts,
-          rand,
-          offsetX + s.tx * scale,
-          offsetY + s.ty * scale,
-          offsetZ + s.tz * scale,
-          offsetX + s.bx * scale,
-          offsetY - 1.75 * scale,
-          offsetZ,
-          180,
-          0.036 * scale
-        );
-      });
-
-      const clusters = [
-        { cx: -0.36, cy: 0.62, cz: 0.12, rad: 0.56, mode: 'blue' },
-        { cx: 0.38, cy: 0.52, cz: 0.16, rad: 0.54, mode: 'pink' },
-        { cx: 0.04, cy: 0.96, cz: -0.02, rad: 0.58, mode: 'mixed' }
-      ];
-
-      clusters.forEach((cl, cIdx) => {
-        const floretCount = Math.floor(82 * DENSITY);
-        for (let i = 0; i < floretCount; i++) {
-          const u = rand() * Math.PI * 2;
-          const v = Math.acos(2 * rand() - 1) * 0.72;
-          const r = cl.rad * (0.35 + 0.65 * Math.cbrt(rand()));
-          const fx = offsetX + (cl.cx + Math.sin(v) * Math.cos(u) * r) * scale;
-          const fy = offsetY + (cl.cy + Math.cos(v) * r * 0.92) * scale;
-          const fz = offsetZ + (cl.cz + Math.sin(v) * Math.sin(u) * r) * scale;
-
-          pushFloret(
-            pts,
-            rand,
-            fx,
-            fy,
-            fz,
-            0.11 * scale,
-            (t, rng) => {
-              const jitter = (rng() - 0.5) * 0.12;
-              if (cl.mode === 'blue' || (cl.mode === 'mixed' && rng() < 0.55)) {
-                return [
-                  Math.min(0.8, Math.max(0.1, 0.16 + t * 0.34 + jitter)),
-                  Math.min(0.88, Math.max(0.28, 0.54 + t * 0.2 + jitter)),
-                  Math.min(0.96, Math.max(0.45, 0.88 + jitter * 0.4))
-                ];
-              }
-              return [
-                Math.min(0.96, Math.max(0.45, 0.88 + jitter * 0.35)),
-                Math.min(0.78, Math.max(0.18, 0.34 + t * 0.24 + jitter)),
-                Math.min(0.86, Math.max(0.32, 0.64 + t * 0.14 + jitter))
-              ];
-            },
-            0.2 + cIdx * 0.07 + rand() * 0.2,
-            4
-          );
-        }
-      });
-
-      return pts;
-    }
-
-    // 2. LAVENDER
-    function buildLavender(offsetX = 0, offsetY = 0, offsetZ = 0, scale = 1) {
-      const rand = mulberry32(202);
-      const pts = [];
-      const spikes = [-0.42, -0.21, 0.0, 0.21, 0.42];
-      spikes.forEach((sx, idx) => {
-        const topY = 1.45 - Math.abs(sx) * 0.45;
-        const topX = sx * 1.18;
-        pushStem(
-          pts,
-          rand,
-          offsetX + topX * scale,
-          offsetY + topY * scale,
-          offsetZ,
-          offsetX + sx * 0.25 * scale,
-          offsetY - 1.75 * scale,
-          offsetZ,
-          170,
-          0.03 * scale
-        );
-
-        const tiers = 13;
-        for (let t = 0; t < tiers; t++) {
-          const frac = t / tiers;
-          const yPos = THREE.MathUtils.lerp(0.12, topY - 0.05, frac);
-          const xPos = THREE.MathUtils.lerp(sx * 0.85, topX, frac);
-          const around = 6;
-          for (let a = 0; a < around; a++) {
-            const ang = (a / around) * Math.PI * 2 + t * 0.7;
-            const rad = 0.095 * (1 - frac * 0.32);
-            pushFloret(
-              pts,
-              rand,
-              offsetX + (xPos + Math.cos(ang) * rad) * scale,
-              offsetY + (yPos + (rand() - 0.5) * 0.05) * scale,
-              offsetZ + (Math.sin(ang) * rad) * scale,
-              0.09 * scale,
-              (pT, rng) => [
-                Math.min(0.78, Math.max(0.24, 0.38 + pT * 0.2 + (rng() - 0.5) * 0.12)),
-                Math.min(0.64, Math.max(0.12, 0.22 + pT * 0.16 + (rng() - 0.5) * 0.1)),
-                Math.min(0.94, Math.max(0.42, 0.8 + (rng() - 0.5) * 0.08))
-              ],
-              0.18 + frac * 0.32 + idx * 0.04,
-              4
-            );
-          }
-        }
-      });
-      return pts;
-    }
-
-    // 3. SUNFLOWER
-    function buildSunflower(offsetX = 0, offsetY = 0, offsetZ = 0, scale = 1) {
-      const rand = mulberry32(303);
-      const pts = [];
-      const heads = [
-        { cx: -0.32, cy: 0.35, cz: -0.08, r: 0.52 },
-        { cx: 0.34, cy: 0.22, cz: 0.06, r: 0.48 },
-        { cx: 0.04, cy: 0.78, cz: 0.1, r: 0.62 }
-      ];
-
-      heads.forEach((h, hIdx) => {
-        pushStem(
-          pts,
-          rand,
-          offsetX + h.cx * scale,
-          offsetY + h.cy * scale,
-          offsetZ + h.cz * scale,
-          offsetX + h.cx * 0.15 * scale,
-          offsetY - 1.75 * scale,
-          offsetZ,
-          190,
-          0.04 * scale
-        );
-
-        const layers = 3;
-        for (let l = 0; l < layers; l++) {
-          const petalCount = l === 0 ? 32 : l === 1 ? 26 : 20;
-          const len = h.r * (l === 0 ? 1.08 : l === 1 ? 0.92 : 0.76);
-          for (let p = 0; p < petalCount; p++) {
-            const ang = (p / petalCount) * Math.PI * 2 + l * 0.16;
-            const steps = Math.floor(34 * DENSITY);
-            for (let s = 0; s < steps; s++) {
-              const u = s / steps;
-              const width = Math.sin(u * Math.PI) * 0.13 * h.r;
-              const tilt = (0.14 + l * 0.11) * Math.sin(u * Math.PI * 0.75);
-              const along = h.r * 0.35 + u * len;
-              const perp = (rand() - 0.5) * width;
-
-              const lx = Math.cos(ang) * along - Math.sin(ang) * perp;
-              const lz = Math.sin(ang) * along + Math.cos(ang) * perp;
-              const ly = tilt + (rand() - 0.5) * 0.03;
-
-              const isInner = u < 0.35;
-              pts.push({
-                x: offsetX + (h.cx + lx) * scale,
-                y: offsetY + (h.cy + ly) * scale,
-                z: offsetZ + (h.cz + lz) * scale,
-                ox: offsetX + h.cx * scale,
-                oy: offsetY + (h.cy - 0.2) * scale,
-                oz: offsetZ + h.cz * scale,
-                r: isInner ? 0.96 : 0.92 + (rand() - 0.5) * 0.04,
-                g: isInner ? 0.48 + u * 0.25 : 0.72 + (rand() - 0.5) * 0.09,
-                b: isInner ? 0.03 : 0.04 + (rand() - 0.5) * 0.03,
-                delay: 0.2 + hIdx * 0.07 + u * 0.3
-              });
-            }
-          }
-        }
-
-        const discPts = Math.floor(420 * DENSITY);
-        for (let d = 0; d < discPts; d++) {
-          const rad = Math.sqrt(rand()) * h.r * 0.44;
-          const theta = rand() * Math.PI * 2;
-          const dx = Math.cos(theta) * rad;
-          const dz = Math.sin(theta) * rad;
-          const dy = 0.06 + (1 - rad / (h.r * 0.44)) * 0.06 + (rand() - 0.5) * 0.025;
-          const seedWarm = rand() > 0.72;
-          pts.push({
-            x: offsetX + (h.cx + dx) * scale,
-            y: offsetY + (h.cy + dy) * scale,
-            z: offsetZ + (h.cz + dz) * scale,
-            ox: offsetX + h.cx * scale,
-            oy: offsetY + h.cy * scale,
-            oz: offsetZ + h.cz * scale,
-            r: seedWarm ? 0.45 : 0.18 + rand() * 0.07,
-            g: seedWarm ? 0.22 : 0.09 + rand() * 0.04,
-            b: 0.03,
-            delay: 0.22 + hIdx * 0.07
-          });
-        }
-      });
-
-      return pts;
-    }
-
-    // 4. SPIDER LILY
-    function buildSpiderLily(offsetX = 0, offsetY = 0, offsetZ = 0, scale = 1) {
-      const rand = mulberry32(404);
-      const pts = [];
-      const centers = [
-        { x: -0.35, y: 0.45, z: 0.0 },
-        { x: 0.36, y: 0.52, z: 0.05 },
-        { x: 0.0, y: 0.92, z: 0.08 }
-      ];
-
-      centers.forEach((c, idx) => {
-        pushStem(
-          pts,
-          rand,
-          offsetX + c.x * scale,
-          offsetY + c.y * scale,
-          offsetZ + c.z * scale,
-          offsetX + c.x * 0.2 * scale,
-          offsetY - 1.75 * scale,
-          offsetZ,
-          180,
-          0.035 * scale
-        );
-
-        for (let p = 0; p < 6; p++) {
-          const az = (p / 6) * Math.PI * 2 + idx * 0.4;
-          const steps = Math.floor(55 * DENSITY);
-          for (let s = 0; s < steps; s++) {
-            const u = s / steps;
-            const reach = Math.sin(u * Math.PI * 0.82) * 0.72;
-            const lift = Math.sin(u * Math.PI) * 0.45 - u * u * 0.35;
-            const curl = Math.pow(u, 2.2) * 0.28;
-            const w = Math.sin(u * Math.PI) * 0.065;
-            const px = c.x + Math.cos(az) * (reach - curl) + (rand() - 0.5) * w;
-            const pz = c.z + Math.sin(az) * (reach - curl) + (rand() - 0.5) * w;
-            const py = c.y + lift + (rand() - 0.5) * 0.035;
-
-            pts.push({
-              x: offsetX + px * scale,
-              y: offsetY + py * scale,
-              z: offsetZ + pz * scale,
-              ox: offsetX + c.x * scale,
-              oy: offsetY + c.y * scale,
-              oz: offsetZ + c.z * scale,
-              r: 0.9 + (rand() - 0.5) * 0.05,
-              g: 0.06 + u * 0.06,
-              b: 0.1 + u * 0.06,
-              delay: 0.18 + idx * 0.07 + u * 0.32
-            });
-          }
-        }
-
-        const stamenCount = 15;
-        for (let st = 0; st < stamenCount; st++) {
-          const az = (st / stamenCount) * Math.PI * 2 + 0.2;
-          const elev = 0.25 + rand() * 0.85;
-          const length = 0.78 + rand() * 0.42;
-          const steps = Math.floor(40 * DENSITY);
-          for (let s = 0; s < steps; s++) {
-            const u = s / steps;
-            const rDist = u * length * Math.cos(elev * 0.55);
-            const yArc = u * length * Math.sin(elev * 0.65) - u * u * 0.24;
-            pts.push({
-              x: offsetX + (c.x + Math.cos(az) * rDist + (rand() - 0.5) * 0.018) * scale,
-              y: offsetY + (c.y + yArc + (rand() - 0.5) * 0.018) * scale,
-              z: offsetZ + (c.z + Math.sin(az) * rDist + (rand() - 0.5) * 0.018) * scale,
-              ox: offsetX + c.x * scale,
-              oy: offsetY + c.y * scale,
-              oz: offsetZ + c.z * scale,
-              r: u > 0.92 ? 0.96 : 0.85,
-              g: u > 0.92 ? 0.3 : 0.05,
-              b: u > 0.92 ? 0.16 : 0.09,
-              delay: 0.24 + idx * 0.07 + u * 0.38
-            });
-          }
-        }
-      });
-
-      return pts;
-    }
-
-    // 5. RED & PINK ROSES
-    function buildRoses(offsetX = 0, offsetY = 0, offsetZ = 0, scale = 1) {
-      const rand = mulberry32(505);
-      const pts = [];
-      const roses = [
-        { cx: -0.34, cy: 0.42, cz: 0.12, rad: 0.54, tone: 'crimson' },
-        { cx: 0.32, cy: 0.34, cz: 0.15, rad: 0.5, tone: 'pink' },
-        { cx: 0.04, cy: 0.84, cz: -0.02, rad: 0.58, tone: 'crimson' }
-      ];
-
-      roses.forEach((rs, rIdx) => {
-        pushStem(
-          pts,
-          rand,
-          offsetX + rs.cx * scale,
-          offsetY + rs.cy * scale,
-          offsetZ + rs.cz * scale,
-          offsetX + rs.cx * 0.15 * scale,
-          offsetY - 1.75 * scale,
-          offsetZ,
-          190,
-          0.038 * scale
-        );
-
-        const shells = 8;
-        for (let sh = 0; sh < shells; sh++) {
-          const sFrac = (sh + 1) / shells;
-          const petalsInShell = 5 + sh * 2;
-          const shellRad = rs.rad * sFrac;
-
-          for (let p = 0; p < petalsInShell; p++) {
-            const ang = (p / petalsInShell) * Math.PI * 2 + sh * 0.65;
-            const pPts = Math.floor(48 * DENSITY);
-            for (let k = 0; k < pPts; k++) {
-              const u = k / pPts;
-              const v = (rand() - 0.5) * 2;
-              const cupR = shellRad * (0.38 + 0.62 * u);
-              const spreadAng = ang + v * (0.38 + sFrac * 0.25);
-              const px = rs.cx + Math.cos(spreadAng) * cupR;
-              const pz = rs.cz + Math.sin(spreadAng) * cupR;
-              const py = rs.cy + (1 - sFrac) * 0.32 + u * 0.24 * sFrac - Math.abs(v) * 0.065;
-
-              const fuzz = rand() > 0.78 ? 0.042 : 0.015;
-              let rCol = 0.86;
-              let gCol = 0.09;
-              let bCol = 0.18;
-
-              if (rs.tone === 'pink') {
-                rCol = Math.min(0.94, 0.84 + (rand() - 0.5) * 0.08);
-                gCol = Math.min(0.72, 0.32 + u * 0.2 + (rand() - 0.5) * 0.07);
-                bCol = Math.min(0.8, 0.5 + u * 0.16 + (rand() - 0.5) * 0.07);
-              } else {
-                rCol = Math.min(0.92, 0.68 + u * 0.18 + (rand() - 0.5) * 0.08);
-                gCol = Math.max(0.03, 0.04 + (1 - sFrac) * 0.06);
-                bCol = Math.max(0.05, 0.09 + u * 0.1);
-              }
-
-              pts.push({
-                x: offsetX + (px + (rand() - 0.5) * fuzz) * scale,
-                y: offsetY + (py + (rand() - 0.5) * fuzz) * scale,
-                z: offsetZ + (pz + (rand() - 0.5) * fuzz) * scale,
-                ox: offsetX + rs.cx * scale,
-                oy: offsetY + (rs.cy - 0.2) * scale,
-                oz: offsetZ + rs.cz * scale,
-                r: rCol,
-                g: gCol,
-                b: bCol,
-                delay: 0.16 + rIdx * 0.07 + sFrac * 0.35
-              });
-            }
-          }
-        }
-      });
-
-      return pts;
-    }
-
-    // 6. RED LILY
-    function buildRedLily(offsetX = 0, offsetY = 0, offsetZ = 0, scale = 1) {
-      const rand = mulberry32(606);
-      const pts = [];
-      const blooms = [
-        { cx: -0.45, cy: 0.18, cz: 0.05, sc: 0.78, tilt: 0.35 },
-        { cx: 0.22, cy: 0.85, cz: 0.08, sc: 1.08, tilt: -0.15 }
-      ];
-
-      blooms.forEach((bl, bIdx) => {
-        pushStem(
-          pts,
-          rand,
-          offsetX + bl.cx * scale,
-          offsetY + bl.cy * scale,
-          offsetZ + bl.cz * scale,
-          offsetX + bl.cx * 0.12 * scale,
-          offsetY - 1.75 * scale,
-          offsetZ,
-          190,
-          0.036 * scale
-        );
-
-        for (let p = 0; p < 6; p++) {
-          const ang = (p / 6) * Math.PI * 2 + bIdx * 0.5;
-          const steps = Math.floor(72 * DENSITY);
-          for (let s = 0; s < steps; s++) {
-            const u = s / steps;
-            const across = (rand() - 0.5) * 2;
-            const widthEnv = Math.sin(u * Math.PI) * 0.26 * bl.sc;
-            const reach = u * 0.8 * bl.sc;
-            const recurve = Math.pow(u, 2.0) * 0.24 * bl.sc;
-            const cupY = Math.sin(u * Math.PI * 0.7) * 0.22 * bl.sc - recurve + Math.abs(across) * 0.04;
-
-            const lx = Math.cos(ang) * reach - Math.sin(ang) * across * widthEnv;
-            const lz = Math.sin(ang) * reach + Math.cos(ang) * across * widthEnv;
-
-            const edgeWeight = Math.abs(across);
-            const fringe = edgeWeight > 0.76 && rand() > 0.35 ? (rand() - 0.5) * 0.11 * bl.sc : 0.016;
-
-            const isSpeckle = u < 0.65 && Math.abs(across) < 0.45 && rand() < 0.09;
-            const isEdge = edgeWeight > 0.82;
-
-            let rC = 0.88;
-            let gC = 0.08;
-            let bC = 0.22;
-            if (isSpeckle) {
-              rC = 0.2;
-              gC = 0.02;
-              bC = 0.05;
-            } else if (isEdge) {
-              rC = 0.9;
-              gC = 0.56;
-              bC = 0.66;
-            }
-
-            pts.push({
-              x: offsetX + (bl.cx + lx + (rand() - 0.5) * fringe) * scale,
-              y: offsetY + (bl.cy + cupY + (rand() - 0.5) * fringe) * scale,
-              z: offsetZ + (bl.cz + lz + (rand() - 0.5) * fringe) * scale,
-              ox: offsetX + bl.cx * scale,
-              oy: offsetY + (bl.cy - 0.2) * scale,
-              oz: offsetZ + bl.cz * scale,
-              r: rC,
-              g: gC,
-              b: bC,
-              delay: 0.18 + bIdx * 0.09 + u * 0.35
-            });
-          }
-        }
-
-        for (let st = 0; st < 6; st++) {
-          const ang = (st / 6) * Math.PI * 2 + 0.26;
-          const len = 0.54 * bl.sc;
-          const steps = Math.floor(30 * DENSITY);
-          for (let s = 0; s < steps; s++) {
-            const u = s / steps;
-            const tip = u > 0.86;
-            pts.push({
-              x: offsetX + (bl.cx + Math.cos(ang) * u * len * 0.75 + (rand() - 0.5) * 0.018) * scale,
-              y: offsetY + (bl.cy + u * len * 0.65 + (rand() - 0.5) * 0.018) * scale,
-              z: offsetZ + (bl.cz + Math.sin(ang) * u * len * 0.75 + (rand() - 0.5) * 0.018) * scale,
-              ox: offsetX + bl.cx * scale,
-              oy: offsetY + bl.cy * scale,
-              oz: offsetZ + bl.cz * scale,
-              r: tip ? 0.95 : 0.8,
-              g: tip ? 0.48 : 0.7,
-              b: tip ? 0.05 : 0.2,
-              delay: 0.26 + bIdx * 0.09 + u * 0.28
-            });
-          }
-        }
-      });
-
-      return pts;
-    }
-
-    // 7. MIXED BOUQUET
-    function buildMixedBouquet() {
-      const pts = [];
-      pts.push(...buildSpiderLily(-0.28, 0.78, -0.1, 0.78));
-      pts.push(...buildSunflower(0.05, 0.72, -0.05, 0.76));
-      pts.push(...buildHydrangea(0.46, 0.48, 0.14, 0.76));
-      pts.push(...buildRoses(-0.36, 0.16, 0.22, 0.78));
-      pts.push(...buildRedLily(0.12, 0.25, 0.26, 0.68));
-      return pts;
-    }
-
-    const stageBuilders = [
-      buildHydrangea,
-      buildLavender,
-      buildSunflower,
-      buildSpiderLily,
-      buildRoses,
-      buildRedLily,
-      buildMixedBouquet
-    ];
-
-    const stageClouds = stageBuilders.map((fn) => {
-      const cloud = createBotanicalCloud(fn(), isMobile ? 0.048 : 0.042, 0.52);
-      cloud.visible = false;
-      scene.add(cloud);
-      return cloud;
-    });
-
-    let audioCtx = null;
-    let soundEnabled = false;
-
-    function playBloomChime(stageIndex) {
-      if (!soundEnabled) return;
-      if (!audioCtx) {
-        const AudioContext = window.AudioContext || window.webkitAudioContext;
-        if (!AudioContext) return;
-        audioCtx = new AudioContext();
-      }
-      if (audioCtx.state === 'suspended') {
-        audioCtx.resume();
-      }
-      const scaleNotes = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33];
-      const freq = scaleNotes[stageIndex % scaleNotes.length];
-      const now = audioCtx.currentTime;
-
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, now);
-
-      gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.exponentialRampToValueAtTime(0.045, now + 0.18);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.8);
-
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      osc.start(now);
-      osc.stop(now + 1.85);
-    }
-
-    const introOverlay = document.getElementById('intro-overlay');
-    const startBtn = document.getElementById('start-btn');
-    const stageLabel = document.getElementById('stage-label');
-    const dedicationCard = document.getElementById('dedication-card');
-    const letterToggleBtn = document.getElementById('letter-toggle-btn');
-    const letterPanel = document.getElementById('letter-panel');
-    const soundBtn = document.getElementById('sound-btn');
-    const replayBtn = document.getElementById('replay-btn');
-    const tabButtons = Array.from(document.querySelectorAll('.tab-btn'));
-
-    let currentStage = 0;
-    let stageElapsed = 0;
-    let autoSequence = false;
-    let dedicationTimer = 0;
-    let started = false;
-
-    function setLetterOpen(open) {
-      letterPanel.classList.toggle('open', open);
-      dedicationCard.classList.toggle('expanded', open);
-      letterToggleBtn.textContent = open ? 'Hide Letter' : 'Read Letter';
-      letterToggleBtn.setAttribute('aria-expanded', String(open));
-    }
-
-    letterToggleBtn.addEventListener('click', () => {
-      const isOpen = letterPanel.classList.contains('open');
-      setLetterOpen(!isOpen);
-    });
-
-    function getCameraFraming(aspect, isBouquetWithCard, isLetterExpanded) {
-      const baseZ = aspect < 1 ? Math.min(13.5, 7.6 / Math.max(0.45, aspect * 1.05)) : 6.8;
-      const baseY = isBouquetWithCard
-        ? (aspect < 1 ? (isLetterExpanded ? -0.35 : -0.05) : 0.3)
-        : 0.45;
-      const lookY = isBouquetWithCard
-        ? (aspect < 1 ? (isLetterExpanded ? -0.85 : -0.55) : 0.05)
-        : 0.25;
-      return { z: baseZ, y: baseY, lookY };
-    }
-
-    function applyResize() {
-      const aspect = window.innerWidth / window.innerHeight;
-      camera.aspect = aspect;
-      camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight);
-    }
-
-    function setStage(index, fromAuto = false) {
-      currentStage = ((index % STAGES.length) + STAGES.length) % STAGES.length;
-      stageElapsed = 0;
-      dedicationTimer = 0;
-      dedicationCard.classList.remove('visible');
-      setLetterOpen(false);
-
-      stageClouds.forEach((cloud, i) => {
-        cloud.visible = i === currentStage;
-        if (i === currentStage) {
-          updateCloudGrowth(cloud, 0.01, performance.now() * 0.001);
-        }
-      });
-
-      stageLabel.textContent = STAGES[currentStage].name;
-      tabButtons.forEach((btn, i) => {
-        btn.classList.toggle('active', i === currentStage);
-      });
-
-      if (!fromAuto) {
-        autoSequence = currentStage === 6;
-      }
-
-      playBloomChime(currentStage);
-    }
-
-    function startFullSequence() {
-      started = true;
-      autoSequence = true;
-      introOverlay.classList.add('hidden');
-      setStage(0, true);
-    }
-
-    startBtn.addEventListener('click', startFullSequence);
-
-    replayBtn.addEventListener('click', () => {
-      introOverlay.classList.add('hidden');
-      started = true;
-      autoSequence = true;
-      setStage(0, true);
-    });
-
-    tabButtons.forEach((btn) => {
-      btn.addEventListener('click', () => {
-        introOverlay.classList.add('hidden');
-        started = true;
-        const idx = Number(btn.dataset.stage);
-        setStage(idx, false);
-      });
-    });
-
-    soundBtn.addEventListener('click', () => {
-      soundEnabled = !soundEnabled;
-      soundBtn.textContent = soundEnabled ? 'Sound: On' : 'Sound: Off';
-      soundBtn.setAttribute('aria-pressed', String(soundEnabled));
-      if (soundEnabled) {
-        playBloomChime(currentStage);
-      }
-    });
-
-    let isDragging = false;
-    let prevX = 0;
-    let prevY = 0;
-    let targetRotY = 0;
-    let targetRotX = 0;
-    let rotY = 0;
-    let rotX = 0;
-
-    renderer.domElement.addEventListener('pointerdown', (e) => {
-      isDragging = true;
-      prevX = e.clientX;
-      prevY = e.clientY;
-    });
-
-    window.addEventListener('pointermove', (e) => {
-      if (!isDragging) return;
-      const dx = e.clientX - prevX;
-      const dy = e.clientY - prevY;
-      prevX = e.clientX;
-      prevY = e.clientY;
-
-      targetRotY += dx * 0.007;
-      targetRotX = THREE.MathUtils.clamp(targetRotX + dy * 0.004, -0.45, 0.45);
-    });
-
-    window.addEventListener('pointerup', () => {
-      isDragging = false;
-    });
-
-    window.addEventListener('resize', applyResize);
-
-    let lastTime = performance.now();
-
-    function animate(now) {
-      requestAnimationFrame(animate);
-      const dt = Math.min(0.05, (now - lastTime) * 0.001);
-      lastTime = now;
-      const elapsedSec = now * 0.001;
-
-      if (started) {
-        stageElapsed += dt;
-        const activeCloud = stageClouds[currentStage];
-        const growProgress = Math.min(1, stageElapsed / 1.45);
-        updateCloudGrowth(activeCloud, growProgress, elapsedSec);
-
-        if (autoSequence && currentStage < STAGES.length - 1) {
-          if (stageElapsed >= STAGES[currentStage].duration) {
-            setStage(currentStage + 1, true);
-          }
-        } else if (currentStage === STAGES.length - 1) {
-          dedicationTimer += dt;
-          if (dedicationTimer >= 1.35) {
-            dedicationCard.classList.add('visible');
-          }
-        }
-      }
-
-      if (!isDragging) {
-        targetRotY += dt * 0.16;
-      }
-      rotY += (targetRotY - rotY) * 0.08;
-      rotX += (targetRotX - rotX) * 0.08;
-
-      stageClouds.forEach((cloud) => {
-        if (cloud.visible) {
-          cloud.rotation.y = rotY;
-          cloud.rotation.x = rotX;
-        }
-      });
-
-      const aspect = window.innerWidth / window.innerHeight;
-      const cardVisible = currentStage === STAGES.length - 1 && dedicationCard.classList.contains('visible');
-      const letterExpanded = cardVisible && letterPanel.classList.contains('open');
-      const framing = getCameraFraming(aspect, cardVisible, letterExpanded);
-
-      camera.position.z += (framing.z - camera.position.z) * 0.08;
-      camera.position.x = Math.sin(elapsedSec * 0.35) * 0.18;
-      camera.position.y += (framing.y + Math.cos(elapsedSec * 0.28) * 0.08 - camera.position.y) * 0.08;
-      camera.lookAt(0, framing.lookY, 0);
-
-      renderer.render(scene, camera);
-    }
-
-    applyResize();
-    const initFraming = getCameraFraming(window.innerWidth / window.innerHeight, false, false);
-    camera.position.set(0, initFraming.y, initFraming.z);
-    stageClouds[0].visible = true;
-    updateCloudGrowth(stageClouds[0], 1, 0);
-    requestAnimationFrame(animate);
-  </script>
+  }
+}
+function makeSingle(type,x=0,z=0,scale=1){
+  const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(scale);garden.add(g);
+  const h=type==='lavender'?2.8:2.5;
+  const head=stem(g,0,z,h,0);
+  flowerHead(g,head,type);
+  return g;
+}
+function makeBouquet(){
+  const g=new THREE.Group();garden.add(g);
+  const specs=[['rose',-.85,-.1,.82],['lily',.45,-.15,.78],['sunflower',.95,.05,.66],['rose',.15,.2,.65],['lavender',-.45,.3,.55]];
+  for(const [type,x,z,s] of specs){
+    const sub=new THREE.Group();sub.position.set(x,0,z);sub.scale.setScalar(s);g.add(sub);
+    const h=type==='lavender'?2.8:2.5;const head=stem(sub,0,0,h,x*.13);flowerHead(sub,head,type);
+  }
+  return g;
+}
+const types=['lily','rose','sunflower','bouquet','lavender'];
+let current=null,nextAt=0,index=0;
+function show(i){
+  if(current){garden.remove(current);current.traverse(o=>{if(o.geometry)o.geometry.dispose();});}
+  current=types[i]==='bouquet'?makeBouquet():makeSingle(types[i],0,0,1.12);
+  current.scale.setScalar(.01);current.userData.target=1;
+  index=i;
+}
+show(0);
+const clock=new THREE.Clock();
+function animate(){
+  requestAnimationFrame(animate);
+  const t=clock.getElapsedTime();
+  if(t>nextAt){nextAt=t+4.1;show((index+1)%types.length);}
+  if(current){
+    const s=current.scale.x;const target=current.userData.target||1;
+    const ns=THREE.MathUtils.damp(s,target,2.8,clock.getDelta());
+    current.scale.setScalar(ns);
+    current.rotation.y=Math.sin(t*.45)*.13;
+    current.rotation.z=Math.sin(t*.3)*.025;
+  }
+  camera.position.x=Math.sin(t*.18)*.18;
+  camera.lookAt(0,1.55,0);
+  renderer.render(scene,camera);
+}
+animate();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+</script>
 </body>
 </html>
